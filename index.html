@@ -31,9 +31,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 15px 25px}
 </style>
 </head>
 <body>
-<header><div class="head"><div class="eyebrow">بوابة التبرع التجريبية</div><div class="brand">جمعية النسيم</div><div class="sub">ساهم في الخير، واختر نوع التبرع والمبلغ المناسب.</div></div></header>
+<header><div class="head"><div class="eyebrow">بوابة التبرع التجريبية</div><div class="brand">جمعية النسيم</div><div class="sub">ساهم في الخير بدعم سلة غذائية للمستفيدين.</div></div></header>
 <main>
-<section class="panel"><h2>اختر نوع التبرع</h2><div id="types" class="types"><div class="note">جارٍ تحميل أنواع التبرع...</div></div></section>
 <section class="panel"><h2>بيانات المتبرع</h2>
 <form id="donationForm">
 <div class="fields">
@@ -54,37 +53,26 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:0 15px 25px}
 const SUPABASE_URL = "https://ljhwmglinmgtfdwgyeky.supabase.co";
 const SUPABASE_KEY = "sb_publishable_9aaEZToVyEPVNJkuDJ69hw_xZIWcZPR";
 const LEGACY_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxqaHdtZ2xpbm1ndGZkd2d5ZWt5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MDA2MzIsImV4cCI6MjExMjI3NjYzMn0.RKCMEhBeLZ-2XzYZkl-wo2l-UK8tbnQlZbBHnufGgEY";
-const typesEl=document.getElementById("types"),form=document.getElementById("donationForm"),msg=document.getElementById("message"),submitBtn=document.getElementById("submitBtn");
-let donationTypes=[];
+const form=document.getElementById("donationForm"),msg=document.getElementById("message"),submitBtn=document.getElementById("submitBtn");
+const DONATION_TYPE_ID="2ffa767f-cdd2-4d11-b306-a0da7f81ee6f";
 function showMessage(text,kind){msg.className="message show "+kind;msg.textContent=text}
-async function loadTypes(){
- try{
-  const r=await fetch(SUPABASE_URL+"/rest/v1/donation_types?select=id,name,description,suggested_amount&is_active=eq.true&order=sort_order.asc",{headers:{apikey:SUPABASE_KEY}});
-  if(!r.ok)throw new Error("تعذر تحميل أنواع التبرع");
-  donationTypes=await r.json();
-  if(!donationTypes.length){typesEl.textContent="لا توجد أنواع تبرع متاحة حالياً.";return}
-  typesEl.innerHTML=donationTypes.map((t,i)=>'<label class="type"><input type="radio" name="donationType" value="'+t.id+'" '+(i===0?"checked":"")+ '><span><strong>'+escapeHtml(t.name)+'</strong><small>'+(t.description?escapeHtml(t.description):"تبرع لدعم المستفيدين")+'</small></span></label>').join("");
- }catch(e){typesEl.textContent=e.message+"؛ أعد تحميل الصفحة."}
-}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 form.addEventListener("submit",async e=>{
  e.preventDefault();msg.className="message";if(document.getElementById("website").value)return;
- const selected=form.querySelector('input[name="donationType"]:checked');
- if(!selected){showMessage("اختر نوع التبرع أولاً.","error");return}
+
  const amount=Number(document.getElementById("amount").value);
  const phone=document.getElementById("phone").value.trim();
  if(!Number.isFinite(amount)||amount<1||amount>100000){showMessage("أدخل مبلغاً بين 1 و100000 ريال.","error");return}
  if(!/^(05\d{8}|5\d{8}|9665\d{8}|\+9665\d{8})$/.test(phone.replace(/[\s-]/g,""))){showMessage("تحقق من رقم الجوال السعودي.","error");return}
  submitBtn.disabled=true;submitBtn.textContent="جارٍ تسجيل التبرع...";
  try{
-  const response=await fetch(SUPABASE_URL+"/functions/v1/submit-store-order",{method:"POST",headers:{"Content-Type":"application/json","apikey":LEGACY_ANON_KEY,"Authorization":"Bearer "+LEGACY_ANON_KEY},body:JSON.stringify({donor_name:document.getElementById("donorName").value.trim(),donor_phone:phone,donor_email:document.getElementById("email").value.trim()||null,donation_type_id:selected.value,amount,website:""})});
+  const response=await fetch(SUPABASE_URL+"/functions/v1/submit-store-order",{method:"POST",headers:{"Content-Type":"application/json","apikey":LEGACY_ANON_KEY,"Authorization":"Bearer "+LEGACY_ANON_KEY},body:JSON.stringify({donor_name:document.getElementById("donorName").value.trim(),donor_phone:phone,donor_email:document.getElementById("email").value.trim()||null,donation_type_id:DONATION_TYPE_ID,amount,website:""})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||"تعذر تسجيل الطلب");
   showMessage("تم تسجيل طلبك التجريبي بنجاح. رقم الطلب: "+result.order_number+" — لا يوجد دفع حقيقي.","success");
-  form.reset();await loadTypes();
+  form.reset();
  }catch(err){showMessage(err.message||"حدث خطأ، حاول مرة أخرى.","error")}
  finally{submitBtn.disabled=false;submitBtn.textContent="تأكيد التبرع التجريبي"}
 });
-loadTypes();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 </script>
 </body></html>

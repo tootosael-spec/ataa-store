@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#176b57">
+<meta name="description" content="متجر التبرعات التجريبي لجمعية النسيم">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>متجر التبرعات | جمعية النسيم</title>
+<style>
+:root{--green:#176b57;--green2:#e8f3ef;--ink:#18332c;--muted:#6b7c76;--line:#e3ebe7;--bg:#f5f8f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}
+header{background:linear-gradient(135deg,#145b4a,#21836b);color:white;padding:28px 18px 34px;border-radius:0 0 26px 26px}
+.head{max-width:760px;margin:auto}.eyebrow{font-size:13px;opacity:.85}.brand{font-size:25px;font-weight:800;margin:5px 0}.sub{font-size:14px;opacity:.9}
+main{max-width:760px;margin:-15px auto 30px;padding:0 14px}.panel{background:white;border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:0 8px 28px #153e2c0a}
+h2{font-size:18px;margin:0 0 14px}.types{display:grid;grid-template-columns:1fr;gap:10px}
+.type{display:flex;align-items:center;gap:12px;border:1.5px solid var(--line);border-radius:14px;padding:13px;cursor:pointer}
+.type:has(input:checked){border-color:var(--green);background:var(--green2)}
+.type input{accent-color:var(--green);width:18px;height:18px}.type strong{display:block}.type small{color:var(--muted)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}
+label{font-size:13px;font-weight:700}input,select{font:inherit;width:100%;border:1px solid #d8e3de;border-radius:12px;padding:12px;background:#fff;color:var(--ink);min-height:48px;outline:none}
+input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px #176b5718}
+.amount-wrap{position:relative}.amount-wrap input{padding-left:54px}.currency{position:absolute;left:13px;top:11px;color:var(--muted)}
+button{border:0;border-radius:13px;background:var(--green);color:white;font:inherit;font-weight:800;padding:14px 18px;width:100%;min-height:52px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}.note{font-size:12px;color:var(--muted);margin:10px 0 0}.safe{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px;margin-top:12px}
+.message{display:none;padding:13px;border-radius:12px;margin-top:14px;font-size:14px}.message.show{display:block}.success{background:#e8f5ee;color:#17613e}.error{background:#fff0ee;color:#a33327}
+.receipt{font-size:14px;margin-top:8px}.receipt strong{font-size:20px;letter-spacing:1px;display:block;margin-top:5px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:0 15px 25px}
+@media(max-width:520px){.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:16px}.brand{font-size:23px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div class="eyebrow">بوابة التبرع التجريبية</div><div class="brand">جمعية النسيم</div><div class="sub">ساهم في الخير، واختر نوع التبرع والمبلغ المناسب.</div></div></header>
+<main>
+<section class="panel"><h2>اختر نوع التبرع</h2><div id="types" class="types"><div class="note">جارٍ تحميل أنواع التبرع...</div></div></section>
+<section class="panel"><h2>بيانات المتبرع</h2>
+<form id="donationForm">
+<div class="fields">
+<div class="field full"><label for="donorName">الاسم</label><input id="donorName" name="donorName" autocomplete="name" maxlength="100" placeholder="اسم المتبرع"></div>
+<div class="field"><label for="phone">رقم الجوال *</label><input id="phone" name="phone" inputmode="tel" autocomplete="tel" required maxlength="20" placeholder="05xxxxxxxx"></div>
+<div class="field"><label for="email">البريد الإلكتروني</label><input id="email" name="email" type="email" autocomplete="email" maxlength="150" placeholder="اختياري"></div>
+<div class="field full"><label for="amount">مبلغ التبرع *</label><div class="amount-wrap"><input id="amount" name="amount" type="number" inputmode="decimal" min="1" max="100000" step="0.01" required placeholder="أدخل المبلغ"><span class="currency">ريال</span></div></div>
+</div>
+<div style="position:absolute;right:-10000px" aria-hidden="true"><label>اترك هذا الحقل فارغاً<input id="website" tabindex="-1" autocomplete="off"></label></div>
+<p class="note">هذه نسخة تجريبية؛ لن يتم خصم أي مبلغ أو تنفيذ عملية دفع حقيقية.</p>
+<button id="submitBtn" type="submit" style="margin-top:16px">تأكيد التبرع التجريبي</button>
+<div class="safe">🔒 بيانات الطلب تحفظ في قاعدة بيانات المتجر التجريبي.</div>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+</form></section>
+</main>
+<footer>جمعية النسيم · متجر تجريبي للتبرعات · لا تتم معالجة أي مدفوعات حقيقية</footer>
+<script>
+const SUPABASE_URL = "https://ljhwmglinmgtfdwgyeky.supabase.co";
+const SUPABASE_KEY = "sb_publishable_9aaEZToVyEPVNJkuDJ69hw_xZIWcZPR";
+const LEGACY_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxqaHdtZ2xpbm1ndGZkd2d5ZWt5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MDA2MzIsImV4cCI6MjExMjI3NjYzMn0.RKCMEhBeLZ-2XzYZkl-wo2l-UK8tbnQlZbBHnufGgEY";
+const typesEl=document.getElementById("types"),form=document.getElementById("donationForm"),msg=document.getElementById("message"),submitBtn=document.getElementById("submitBtn");
+let donationTypes=[];
+function showMessage(text,kind){msg.className="message show "+kind;msg.textContent=text}
+async function loadTypes(){
+ try{
+  const r=await fetch(SUPABASE_URL+"/rest/v1/donation_types?select=id,name,description,suggested_amount&is_active=eq.true&order=sort_order.asc",{headers:{apikey:SUPABASE_KEY}});
+  if(!r.ok)throw new Error("تعذر تحميل أنواع التبرع");
+  donationTypes=await r.json();
+  if(!donationTypes.length){typesEl.textContent="لا توجد أنواع تبرع متاحة حالياً.";return}
+  typesEl.innerHTML=donationTypes.map((t,i)=>'<label class="type"><input type="radio" name="donationType" value="'+t.id+'" '+(i===0?"checked":"")+ '><span><strong>'+escapeHtml(t.name)+'</strong><small>'+(t.description?escapeHtml(t.description):"تبرع لدعم المستفيدين")+'</small></span></label>').join("");
+ }catch(e){typesEl.textContent=e.message+"؛ أعد تحميل الصفحة."}
+}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+form.addEventListener("submit",async e=>{
+ e.preventDefault();msg.className="message";if(document.getElementById("website").value)return;
+ const selected=form.querySelector('input[name="donationType"]:checked');
+ if(!selected){showMessage("اختر نوع التبرع أولاً.","error");return}
+ const amount=Number(document.getElementById("amount").value);
+ const phone=document.getElementById("phone").value.trim();
+ if(!Number.isFinite(amount)||amount<1||amount>100000){showMessage("أدخل مبلغاً بين 1 و100000 ريال.","error");return}
+ if(!/^(05\d{8}|5\d{8}|9665\d{8}|\+9665\d{8})$/.test(phone.replace(/[\s-]/g,""))){showMessage("تحقق من رقم الجوال السعودي.","error");return}
+ submitBtn.disabled=true;submitBtn.textContent="جارٍ تسجيل التبرع...";
+ try{
+  const response=await fetch(SUPABASE_URL+"/functions/v1/submit-store-order",{method:"POST",headers:{"Content-Type":"application/json","apikey":LEGACY_ANON_KEY,"Authorization":"Bearer "+LEGACY_ANON_KEY},body:JSON.stringify({donor_name:document.getElementById("donorName").value.trim(),donor_phone:phone,donor_email:document.getElementById("email").value.trim()||null,donation_type_id:selected.value,amount,website:""})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||"تعذر تسجيل الطلب");
+  showMessage("تم تسجيل طلبك التجريبي بنجاح. رقم الطلب: "+result.order_number+" — لا يوجد دفع حقيقي.","success");
+  form.reset();await loadTypes();
+ }catch(err){showMessage(err.message||"حدث خطأ، حاول مرة أخرى.","error")}
+ finally{submitBtn.disabled=false;submitBtn.textContent="تأكيد التبرع التجريبي"}
+});
+loadTypes();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script>
+</body></html>
